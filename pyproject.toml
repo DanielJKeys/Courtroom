@@ -1,0 +1,86 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ai-courtroom"
+version = "0.1.0"
+description = "Multi-agent RL courtroom: Prosecutor, Defense, and Judge LLMs trained via GRPO on historical cases"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+
+dependencies = [
+    # RL environment
+    "gymnasium>=0.29.0",
+    "pettingzoo>=1.24.0",
+
+    # Data
+    "requests>=2.31.0",
+    "tqdm>=4.66.0",
+    "pydantic>=2.6.0",
+    "pandas>=2.2.0",
+    "numpy>=1.26.0",
+
+    # Storage
+    "sqlalchemy>=2.0.0",
+
+    # Utilities
+    "rich>=13.7.0",
+]
+
+[project.optional-dependencies]
+train = [
+    "torch>=2.2.0",
+    "transformers>=4.40.0",
+    "peft>=0.10.0",
+    "trl>=0.8.6",
+    "accelerate>=0.29.0",
+    "bitsandbytes>=0.43.0",
+    "datasets>=2.18.0",
+    "huggingface_hub>=0.22.0",
+]
+log = [
+    "wandb>=0.17.0",
+]
+dev = [
+    "pytest>=8.1.0",
+    "pytest-cov>=5.0.0",
+    "ruff>=0.4.0",
+    "mypy>=1.10.0",
+]
+all = [
+    "ai-courtroom[train,log,dev]",
+]
+
+[project.scripts]
+courtroom-download = "ai_courtroom.scripts.download_data:main"
+courtroom-train    = "ai_courtroom.scripts.train:main"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["ai_courtroom*"]
+
+[tool.pytest.ini_options]
+testpaths     = ["tests"]
+python_files  = ["test_*.py"]
+python_classes = ["Test*"]
+python_functions = ["test_*"]
+addopts       = "-v --tb=short"
+markers = [
+    "slow: marks tests as slow",
+    "gpu: marks tests requiring CUDA",
+    "integration: end-to-end tests",
+    "data: tests requiring external data",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+select = ["E", "F", "W", "I", "UP", "B"]
+ignore = ["E501", "B008", "B006"]
+
+[tool.mypy]
+python_version = "3.10"
+ignore_missing_imports = true
+warn_return_any = false

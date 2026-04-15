@@ -1,0 +1,98 @@
+# config.yaml — AI Courtroom training configuration
+# Copy this file and modify values to customize your training run.
+# Pass to the trainer with: python scripts/train.py --config config.yaml
+
+# ── Model ──────────────────────────────────────────────────────────────────
+model:
+  # Base model for all three agents. Smaller = faster iteration.
+  # Recommended options:
+  #   "microsoft/Phi-3-mini-4k-instruct"     (3.8B — fastest, good for testing)
+  #   "mistralai/Mistral-7B-Instruct-v0.3"   (7B — strong baseline)
+  #   "meta-llama/Meta-Llama-3.1-8B-Instruct" (8B — best quality)
+  base_model_id: "mistralai/Mistral-7B-Instruct-v0.3"
+
+  load_in_4bit: true
+  bnb_4bit_compute_dtype: "bfloat16"
+
+  # LoRA adapter settings for Prosecutor and Defense
+  lora_rank: 16
+  lora_alpha: 32
+  lora_dropout: 0.05
+  lora_target_modules: ["q_proj", "v_proj"]
+
+  # Judge gets a larger adapter (more complex verdict task)
+  judge_lora_rank: 32
+  judge_lora_alpha: 64
+  judge_lora_target_modules: ["q_proj", "v_proj", "o_proj"]
+
+  # Generation settings
+  max_new_tokens_argument: 512   # Max tokens per Prosecutor/Defense turn
+  max_new_tokens_verdict: 256    # Max tokens for Judge verdict
+  temperature: 0.85
+  top_p: 0.95
+  do_sample: true
+
+
+# ── Environment ────────────────────────────────────────────────────────────
+env:
+  max_turns: 20                  # Total debate turns (10 per side)
+  early_stop_confidence: 0.92    # Judge confidence threshold for early ruling
+  use_early_stop: true
+  max_case_facts_tokens: 600
+
+
+# ── Rewards ────────────────────────────────────────────────────────────────
+reward:
+  win_reward: 1.0
+  loss_reward: 0.0
+  judge_correct_reward: 1.0
+  judge_wrong_reward: -1.0
+
+  # Shaped rewards (set to 0.0 to disable)
+  grounding_bonus: 0.05          # Bonus for arguments citing case facts
+  repetition_penalty: -0.10     # Penalty for repeating prior arguments
+
+
+# ── Training ───────────────────────────────────────────────────────────────
+train:
+  algorithm: "grpo"              # "grpo" or "ppo"
+  batch_size: 16                 # Episodes per gradient update
+  num_rollouts_per_update: 4     # GRPO group size
+  max_episodes: 50000
+
+  # Optimiser
+  learning_rate: 0.00001
+  weight_decay: 0.01
+  max_grad_norm: 1.0
+  warmup_steps: 100
+
+  # KL penalty against base model
+  kl_coeff: 0.05
+
+  # League play
+  use_league_play: true
+  league_checkpoint_interval: 500
+  league_pool_size: 5
+  league_mix_ratio: 0.30         # 30% of rollouts use historical opponent
+
+  # Asymmetric update: Judge trains less often
+  judge_update_interval: 5       # Update Judge every N episodes
+
+  # Curriculum stages
+  save_interval: 2000            # Save adapter checkpoint every N episodes
+  stage1_episodes: 1000          # SCOTUS only — clear-cut cases
+  stage2_episodes: 5000          # Mixed sources — contested cases
+  # Stage 3 = remaining episodes (hard cases + stage2 mix)
+
+
+# ── Data ───────────────────────────────────────────────────────────────────
+data:
+  eval_fraction: 0.10
+  eval_seed: 42
+
+
+# ── Logging ────────────────────────────────────────────────────────────────
+log_level: "INFO"
+wandb_project: "ai-courtroom"   # Set to null to disable W&B
+wandb_entity: null              # Your W&B username/org (optional)
+eval_interval: 1000             # Evaluate every N episodes
