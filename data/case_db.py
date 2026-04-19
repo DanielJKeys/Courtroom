@@ -18,7 +18,7 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Generator, Iterator, List, Optional
 
-from ai_courtroom.data.schema import (
+from courtroom.data.schema import (
     CaseRecord, CurriculumStage, DataSource, Domain, Outcome,
 )
 

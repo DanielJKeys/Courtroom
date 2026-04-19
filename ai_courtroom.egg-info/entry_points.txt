@@ -1,0 +1,3 @@
+[console_scripts]
+courtroom-download = ai_courtroom.scripts.download_data:main
+courtroom-train = ai_courtroom.scripts.train:main

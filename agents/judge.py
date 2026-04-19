@@ -18,9 +18,9 @@ import logging
 import re
 from typing import Optional
 
-from ai_courtroom.data.schema import CaseRecord, Outcome
-from ai_courtroom.env.prompts import JUDGE_SYSTEM, judge_verdict_prompt
-from ai_courtroom.env.reward_engine import parse_judge_verdict
+from courtroom.data.schema import CaseRecord, Outcome
+from courtroom.env.prompts import JUDGE_SYSTEM, judge_verdict_prompt
+from courtroom.env.reward_engine import parse_judge_verdict
 
 logger = logging.getLogger(__name__)
 

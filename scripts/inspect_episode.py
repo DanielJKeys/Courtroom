@@ -31,9 +31,9 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
-from ai_courtroom.config import Config, DB_PATH
-from ai_courtroom.data.case_db import CaseDatabase
-from ai_courtroom.data.schema import CaseRecord, CurriculumStage
+from courtroom.config import Config, DB_PATH
+from courtroom.data.case_db import CaseDatabase
+from courtroom.data.schema import CaseRecord, CurriculumStage
 
 
 # ── Formatting helpers ────────────────────────────────────────────────────────
@@ -201,8 +201,8 @@ def run_episode(
     Returns:
         dict with keys: turns, rewards, judge_ruling, judge_correct, judge_confidence
     """
-    from ai_courtroom.env.courtroom_env import CourtRoomEnv
-    from ai_courtroom.data.case_db import CaseDatabase
+    from courtroom.env.courtroom_env import CourtRoomEnv
+    from courtroom.data.case_db import CaseDatabase
 
     # Build a tiny single-case DB
     db = CaseDatabase(":memory:")
@@ -259,7 +259,7 @@ def run_episode(
         judge_response = next(
             (t["text"] for t in reversed(turn_records) if t["role"] == "judge"), ""
         )
-        from ai_courtroom.env.reward_engine import parse_judge_verdict
+        from courtroom.env.reward_engine import parse_judge_verdict
         _, _, rationale = parse_judge_verdict(judge_response)
         _print_verdict(
             ruling=er.judge_ruling,
@@ -354,7 +354,7 @@ def main():
         print("\n🔧 Using stub agents (dry-run mode)\n")
         agent_pool = StubAgent()
     else:
-        from ai_courtroom.agents.agent_pool import AgentPool
+        from courtroom.agents.agent_pool import AgentPool
         print(f"\n🔧 Loading model from {args.checkpoint}…\n")
         agent_pool = AgentPool(cfg)
         agent_pool.load()

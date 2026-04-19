@@ -5,7 +5,7 @@ Orchestrates downloading and normalizing data from all sources
 into the CaseDatabase. Run this once before training.
 
 Usage:
-    python -m ai_courtroom.data.pipeline --help
+    python -m courtroom.data.pipeline --help
 """
 
 from __future__ import annotations
@@ -18,14 +18,14 @@ from pathlib import Path
 from rich.console import Console
 from rich.table import Table
 
-from ai_courtroom.config import Config, DEFAULT_CONFIG, RAW_DATA_DIR, DB_PATH
-from ai_courtroom.data.case_db import CaseDatabase
-from ai_courtroom.data.sources.scdb import download_scdb, load_scdb
-from ai_courtroom.data.sources.courtlistener import (
+from courtroom.config import Config, DEFAULT_CONFIG, RAW_DATA_DIR, DB_PATH
+from courtroom.data.case_db import CaseDatabase
+from courtroom.data.sources.scdb import download_scdb, load_scdb
+from courtroom.data.sources.courtlistener import (
     load_courtlistener_bulk, stream_courtlistener_api,
 )
-from ai_courtroom.data.sources.cap import load_cap_bulk, stream_cap_api
-from ai_courtroom.data.sources.oyez import stream_oyez
+from courtroom.data.sources.cap import load_cap_bulk, stream_cap_api
+from courtroom.data.sources.oyez import stream_oyez
 
 logger = logging.getLogger(__name__)
 console = Console()

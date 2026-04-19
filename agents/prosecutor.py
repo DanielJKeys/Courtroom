@@ -12,8 +12,8 @@ from __future__ import annotations
 import logging
 from typing import Optional
 
-from ai_courtroom.data.schema import CaseRecord
-from ai_courtroom.env.prompts import PROSECUTOR_SYSTEM, prosecutor_turn_prompt
+from courtroom.data.schema import CaseRecord
+from courtroom.env.prompts import PROSECUTOR_SYSTEM, prosecutor_turn_prompt
 
 logger = logging.getLogger(__name__)
 

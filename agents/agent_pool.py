@@ -28,7 +28,7 @@ from transformers import (
     GenerationConfig,
 )
 
-from ai_courtroom.config import Config, DEFAULT_CONFIG
+from courtroom.config import Config, DEFAULT_CONFIG
 
 logger = logging.getLogger(__name__)
 

@@ -26,12 +26,12 @@ import torch.nn.functional as F
 from torch.optim import AdamW
 from torch.optim.lr_scheduler import CosineAnnealingLR, LinearLR, SequentialLR
 
-from ai_courtroom.agents.agent_pool import AgentPool
-from ai_courtroom.config import Config, DEFAULT_CONFIG, CHECKPOINT_DIR, LOG_DIR
-from ai_courtroom.data.case_db import CaseDatabase
-from ai_courtroom.env.courtroom_env import CourtRoomEnv, AGENTS
-from ai_courtroom.training.league import LeagueManager
-from ai_courtroom.training.rollout_buffer import MultiAgentRolloutBuffer
+from courtroom.agents.agent_pool import AgentPool
+from courtroom.config import Config, DEFAULT_CONFIG, CHECKPOINT_DIR, LOG_DIR
+from courtroom.data.case_db import CaseDatabase
+from courtroom.env.courtroom_env import CourtRoomEnv, AGENTS
+from courtroom.training.league import LeagueManager
+from courtroom.training.rollout_buffer import MultiAgentRolloutBuffer
 
 logger = logging.getLogger(__name__)
 

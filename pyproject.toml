@@ -3,7 +3,7 @@ requires = ["setuptools>=68", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "ai-courtroom"
+name = "courtroom"
 version = "0.1.0"
 description = "Multi-agent RL courtroom: Prosecutor, Defense, and Judge LLMs trained via GRPO on historical cases"
 readme = "README.md"

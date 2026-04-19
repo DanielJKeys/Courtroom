@@ -1,0 +1,12 @@
+README.md
+license.md
+pyproject.toml
+ai_courtroom.egg-info/PKG-INFO
+ai_courtroom.egg-info/SOURCES.txt
+ai_courtroom.egg-info/dependency_links.txt
+ai_courtroom.egg-info/entry_points.txt
+ai_courtroom.egg-info/requires.txt
+ai_courtroom.egg-info/top_level.txt
+tests/test_config_and_data.py
+tests/test_env.py
+tests/test_new_modules.py

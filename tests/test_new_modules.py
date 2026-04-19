@@ -38,7 +38,7 @@ class TestConftestFixtures:
         assert stats["train"] > 0
 
     def test_populated_db_has_all_stages(self, populated_db):
-        from ai_courtroom.data.schema import CurriculumStage
+        from courtroom.data.schema import CurriculumStage
         s1 = populated_db.sample(10, stage=CurriculumStage.STAGE_1)
         s2 = populated_db.sample(10, stage=CurriculumStage.STAGE_2)
         s3 = populated_db.sample(10, stage=CurriculumStage.STAGE_3)
@@ -63,7 +63,7 @@ class TestSCDBEnricher:
     def _make_enricher(self, opinion_text: str = "This case concerns a Fourth Amendment search."):
         """Build an SCDBEnricher with a mocked session."""
         from unittest.mock import MagicMock, patch
-        from ai_courtroom.data.sources.scdb_enrichment import SCDBEnricher
+        from courtroom.data.sources.scdb_enrichment import SCDBEnricher
 
         enricher = SCDBEnricher(api_key="test-token")
 
@@ -97,7 +97,7 @@ class TestSCDBEnricher:
 
     def test_enrich_returns_original_on_no_results(self, minimal_case):
         from unittest.mock import MagicMock
-        from ai_courtroom.data.sources.scdb_enrichment import SCDBEnricher
+        from courtroom.data.sources.scdb_enrichment import SCDBEnricher
         enricher = SCDBEnricher(api_key="test-token")
         no_result = MagicMock()
         no_result.json.return_value = {"results": []}
@@ -117,17 +117,17 @@ class TestSCDBEnricher:
         assert enricher.session.get.call_count == first_call_count  # No new requests
 
     def test_extract_us_citation(self):
-        from ai_courtroom.data.sources.scdb_enrichment import SCDBEnricher
+        from courtroom.data.sources.scdb_enrichment import SCDBEnricher
         text = "See Brown v. Board, 347 U.S. 483 (1954), and related cases."
         citation = SCDBEnricher._extract_us_citation(text)
         assert citation == "347 U.S. 483"
 
     def test_extract_us_citation_none_when_absent(self):
-        from ai_courtroom.data.sources.scdb_enrichment import SCDBEnricher
+        from courtroom.data.sources.scdb_enrichment import SCDBEnricher
         assert SCDBEnricher._extract_us_citation("No citation here.") is None
 
     def test_enrich_batch(self, minimal_case, populated_db):
-        from ai_courtroom.data.sources.scdb_enrichment import SCDBEnricher
+        from courtroom.data.sources.scdb_enrichment import SCDBEnricher
         from unittest.mock import MagicMock
         enricher = SCDBEnricher(api_key="test-token")
         mock_resp = MagicMock()
@@ -173,12 +173,12 @@ class TestAnalyzeLogs:
         return entries
 
     def test_sparkline_length(self):
-        from ai_courtroom.scripts.analyze_logs import sparkline
+        from courtroom.scripts.analyze_logs import sparkline
         result = sparkline([0.5, 0.6, 0.7, 0.8], width=10)
         assert len(result) == 10
 
     def test_sparkline_constant_values(self):
-        from ai_courtroom.scripts.analyze_logs import sparkline
+        from courtroom.scripts.analyze_logs import sparkline
         result = sparkline([0.5, 0.5, 0.5], width=5)
         assert len(result) == 5
 

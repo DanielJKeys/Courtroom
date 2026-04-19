@@ -10,8 +10,8 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
-from ai_courtroom.config import RewardConfig
-from ai_courtroom.data.schema import CaseRecord, Outcome
+from courtroom.config import RewardConfig
+from courtroom.data.schema import CaseRecord, Outcome
 
 
 @dataclass

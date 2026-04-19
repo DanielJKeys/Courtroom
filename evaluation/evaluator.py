@@ -21,11 +21,11 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Optional
 
-from ai_courtroom.agents.agent_pool import AgentPool
-from ai_courtroom.config import Config, DEFAULT_CONFIG
-from ai_courtroom.data.case_db import CaseDatabase
-from ai_courtroom.data.schema import CaseRecord, Domain, Outcome
-from ai_courtroom.env.courtroom_env import CourtRoomEnv
+from courtroom.agents.agent_pool import AgentPool
+from courtroom.config import Config, DEFAULT_CONFIG
+from courtroom.data.case_db import CaseDatabase
+from courtroom.data.schema import CaseRecord, Domain, Outcome
+from courtroom.env.courtroom_env import CourtRoomEnv
 
 logger = logging.getLogger(__name__)
 

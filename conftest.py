@@ -47,7 +47,7 @@ def project_root() -> Path:
 @pytest.fixture(scope="session")
 def default_config():
     """Default Config instance shared across all tests in the session."""
-    from ai_courtroom.config import Config
+    from courtroom.config import Config
     cfg = Config()
     # Speed up everything for tests
     cfg.env.max_turns = 4
@@ -67,8 +67,8 @@ def tmp_db(tmp_path, default_config):
     An in-memory CaseDatabase with 10 balanced test cases.
     Used by env and trainer tests that need a realistic case mix.
     """
-    from ai_courtroom.data.case_db import CaseDatabase
-    from ai_courtroom.data.schema import (
+    from courtroom.data.case_db import CaseDatabase
+    from courtroom.data.schema import (
         CaseRecord, CurriculumStage, DataSource, Domain, Outcome,
     )
 
@@ -112,7 +112,7 @@ def tmp_db(tmp_path, default_config):
 @pytest.fixture
 def minimal_env(tmp_db, default_config):
     """A CourtRoomEnv with minimal config — 4-turn episodes, no shaped rewards."""
-    from ai_courtroom.env.courtroom_env import CourtRoomEnv
+    from courtroom.env.courtroom_env import CourtRoomEnv
     return CourtRoomEnv(tmp_db, default_config)
 
 

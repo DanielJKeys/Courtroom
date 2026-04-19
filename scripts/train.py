@@ -30,8 +30,8 @@ from pathlib import Path
 # Allow running from repo root
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
 
-from ai_courtroom.config import Config, DEFAULT_CONFIG, DB_PATH
-from ai_courtroom.data.case_db import CaseDatabase
+from courtroom.config import Config, DEFAULT_CONFIG, DB_PATH
+from courtroom.data.case_db import CaseDatabase
 
 
 def parse_args():
@@ -128,8 +128,8 @@ def run_dry_run(config: Config, db_path: Path, n_episodes: int = 5) -> None:
     Useful for testing data loading, environment step logic, and
     reward computation without a real LLM.
     """
-    from ai_courtroom.data.case_db import CaseDatabase
-    from ai_courtroom.env.courtroom_env import CourtRoomEnv
+    from courtroom.data.case_db import CaseDatabase
+    from courtroom.env.courtroom_env import CourtRoomEnv
 
     # Disable shaped rewards for dry-run — keeps reward output clean and
     # makes it obvious whether the env loop and reward engine are working.

@@ -18,8 +18,8 @@ If early_stop is enabled, the Judge may rule before turn 20 if confidence
 exceeds the configured threshold on a mid-episode check.
 
 Usage:
-    from ai_courtroom.env.courtroom_env import CourtRoomEnv
-    from ai_courtroom.data.case_db import CaseDatabase
+    from courtroom.env.courtroom_env import CourtRoomEnv
+    from courtroom.data.case_db import CaseDatabase
 
     db = CaseDatabase("data/cases.db")
     env = CourtRoomEnv(db, config)
@@ -42,10 +42,10 @@ import numpy as np
 from pettingzoo import AECEnv
 from pettingzoo.utils.agent_selector import AgentSelector
 
-from ai_courtroom.config import Config, DEFAULT_CONFIG
-from ai_courtroom.data.case_db import CaseDatabase
-from ai_courtroom.data.schema import CaseRecord, CurriculumStage
-from ai_courtroom.env.prompts import (
+from courtroom.config import Config, DEFAULT_CONFIG
+from courtroom.data.case_db import CaseDatabase
+from courtroom.data.schema import CaseRecord, CurriculumStage
+from courtroom.env.prompts import (
     PROSECUTOR_SYSTEM,
     DEFENSE_SYSTEM,
     JUDGE_SYSTEM,
@@ -53,7 +53,7 @@ from ai_courtroom.env.prompts import (
     defense_turn_prompt,
     judge_verdict_prompt,
 )
-from ai_courtroom.env.reward_engine import RewardEngine, EpisodeRewards
+from courtroom.env.reward_engine import RewardEngine, EpisodeRewards
 
 logger = logging.getLogger(__name__)
 
