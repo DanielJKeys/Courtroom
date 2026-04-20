@@ -19,8 +19,9 @@ PIP        ?= pip
 DB         ?= data/cases.db
 CONFIG     ?= config.yaml
 
-.PHONY: all install install-train data data-all test test-fast dry-run \
-        train eval lint typecheck clean help
+.PHONY: all install install-train data data-all data-test test test-fast test-cov dry-run \
+        train train-resume eval ui export-best-judge export-best-rewards export-latest \
+        sweep-lr sweep-lora sweep-grid lint typecheck clean help
 
 # ── Installation ─────────────────────────────────────────────────────────────
 
@@ -71,13 +72,43 @@ train-resume:
 eval:
 	$(PYTHON) scripts/train.py --eval-only --db $(DB) --n-eval 200
 
+# ── User Interface ────────────────────────────────────────────────────────────
+
+ui:
+	@echo "▶ Starting Streamlit UI at http://localhost:8501…"
+	$(PYTHON) -m streamlit run ui/app.py
+# ── Model Export & Hyperparameter Tuning ───────────────────────────────────────
+
+export-best-judge:
+	@echo "▶ Exporting best judge model…"
+	$(PYTHON) -m scripts.export --checkpoint-dir checkpoints/best_judge --output-dir exports/best_judge
+
+export-best-rewards:
+	@echo "▶ Exporting best rewards model…"
+	$(PYTHON) -m scripts.export --checkpoint-dir checkpoints/best_rewards --output-dir exports/best_rewards
+
+export-latest:
+	@echo "▶ Exporting latest checkpoint…"
+	$(PYTHON) -m scripts.export --checkpoint-dir checkpoints/latest --output-dir exports/latest
+
+sweep-lr:
+	@echo "▶ Running learning rate sweep (5 experiments)…"
+	$(PYTHON) -m scripts.sweep --sweep-config sweep_configs/learning_rate.yaml --output-dir sweeps/lr_sweep --max-episodes 100
+
+sweep-lora:
+	@echo "▶ Running LoRA rank sweep (5 experiments)…"
+	$(PYTHON) -m scripts.sweep --sweep-config sweep_configs/lora_rank.yaml --output-dir sweeps/lora_sweep --max-episodes 100
+
+sweep-grid:
+	@echo "▶ Running batch size × KL coefficient grid search (9 experiments)…"
+	$(PYTHON) -m scripts.sweep --sweep-config sweep_configs/batch_kl_grid.yaml --output-dir sweeps/grid_search --max-episodes 50
 # ── Code quality ──────────────────────────────────────────────────────────────
 
 lint:
-	$(PYTHON) -m ruff check ai_courtroom/ --fix
+	$(PYTHON) -m ruff check courtroom/ --fix
 
 typecheck:
-	$(PYTHON) -m mypy ai_courtroom/ --ignore-missing-imports
+	$(PYTHON) -m mypy courtroom/ --ignore-missing-imports
 
 # ── Cleanup ───────────────────────────────────────────────────────────────────
 
@@ -110,6 +141,7 @@ help:
 	@echo "    make test           Run full test suite (46 tests)"
 	@echo "    make test-fast      Skip slow/GPU/data tests"
 	@echo "    make dry-run        Verify env loop without GPU"
+	@echo "    make ui             Launch interactive Streamlit dashboard"
 	@echo "    make lint           Lint with ruff"
 	@echo "    make typecheck      Type-check with mypy"
 	@echo ""

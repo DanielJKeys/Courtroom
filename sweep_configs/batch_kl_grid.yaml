@@ -1,0 +1,48 @@
+# Example: Batch Size x KL Coefficient Grid Search
+# Systematic 3x3 grid to find optimal batch size and KL penalty
+
+experiments:
+  - name: "batch_4_kl_0.01"
+    config:
+      train.batch_size: 4
+      train.kl_coeff: 0.01
+
+  - name: "batch_4_kl_0.05"
+    config:
+      train.batch_size: 4
+      train.kl_coeff: 0.05
+
+  - name: "batch_4_kl_0.1"
+    config:
+      train.batch_size: 4
+      train.kl_coeff: 0.1
+
+  - name: "batch_8_kl_0.01"
+    config:
+      train.batch_size: 8
+      train.kl_coeff: 0.01
+
+  - name: "batch_8_kl_0.05"
+    config:
+      train.batch_size: 8
+      train.kl_coeff: 0.05
+
+  - name: "batch_8_kl_0.1"
+    config:
+      train.batch_size: 8
+      train.kl_coeff: 0.1
+
+  - name: "batch_16_kl_0.01"
+    config:
+      train.batch_size: 16
+      train.kl_coeff: 0.01
+
+  - name: "batch_16_kl_0.05"
+    config:
+      train.batch_size: 16
+      train.kl_coeff: 0.05
+
+  - name: "batch_16_kl_0.1"
+    config:
+      train.batch_size: 16
+      train.kl_coeff: 0.1

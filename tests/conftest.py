@@ -56,7 +56,7 @@ def pytest_collection_modifyitems(config, items):
 @pytest.fixture(scope="session")
 def base_config():
     """Session-scoped Config with fast settings for tests (no GPU needed)."""
-    from ai_courtroom.config import Config
+    from courtroom.config import Config
     cfg = Config()
     cfg.env.max_turns = 4
     cfg.reward.grounding_bonus = 0.0
@@ -71,7 +71,7 @@ def base_config():
 @pytest.fixture
 def minimal_case():
     """A minimal valid CaseRecord with realistic content."""
-    from ai_courtroom.data.schema import (
+    from courtroom.data.schema import (
         CaseRecord, CurriculumStage, DataSource, Domain, Outcome,
     )
     return CaseRecord(
@@ -114,8 +114,8 @@ def populated_db(tmp_path, minimal_case):
     A file-backed CaseDatabase with a mix of cases covering all stages,
     domains, and outcomes. Used by tests that need realistic sampling.
     """
-    from ai_courtroom.data.case_db import CaseDatabase
-    from ai_courtroom.data.schema import (
+    from courtroom.data.case_db import CaseDatabase
+    from courtroom.data.schema import (
         CaseRecord, CurriculumStage, DataSource, Domain, Outcome,
     )
 
@@ -220,5 +220,5 @@ def populated_db(tmp_path, minimal_case):
 @pytest.fixture
 def fast_env(populated_db, base_config):
     """A CourtRoomEnv using the populated_db and fast base_config."""
-    from ai_courtroom.env.courtroom_env import CourtRoomEnv
+    from courtroom.env.courtroom_env import CourtRoomEnv
     return CourtRoomEnv(populated_db, base_config)

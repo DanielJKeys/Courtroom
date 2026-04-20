@@ -48,18 +48,34 @@ dev = [
     "pytest-cov>=5.0.0",
     "ruff>=0.4.0",
     "mypy>=1.10.0",
+    "streamlit>=1.28.0",
+    "plotly>=5.17.0",
+]
+ui = [
+    "streamlit>=1.28.0",
+    "plotly>=5.17.0",
 ]
 all = [
-    "ai-courtroom[train,log,dev]",
+    "courtroom[train,log,dev,ui]",
 ]
 
 [project.scripts]
-courtroom-download = "ai_courtroom.scripts.download_data:main"
-courtroom-train    = "ai_courtroom.scripts.train:main"
+courtroom-download = "courtroom.scripts.download_data:main"
+courtroom-train    = "courtroom.scripts.train:main"
+courtroom-ui       = "courtroom.ui.app:main"
 
-[tool.setuptools.packages.find]
-where = ["."]
-include = ["ai_courtroom*"]
+[tool.setuptools]
+package-dir = { "courtroom" = "." }
+packages = [
+    "courtroom",
+    "courtroom.agents",
+    "courtroom.data",
+    "courtroom.data.sources",
+    "courtroom.env",
+    "courtroom.evaluation",
+    "courtroom.scripts",
+    "courtroom.training",
+]
 
 [tool.pytest.ini_options]
 testpaths     = ["tests"]

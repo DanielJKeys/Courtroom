@@ -1,0 +1,4 @@
+[console_scripts]
+courtroom-download = courtroom.scripts.download_data:main
+courtroom-train = courtroom.scripts.train:main
+courtroom-ui = courtroom.ui.app:main

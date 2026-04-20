@@ -27,9 +27,9 @@ import torch.nn as nn
 import torch.nn.functional as F
 from torch.optim import AdamW
 
-from ai_courtroom.agents.agent_pool import AgentPool
-from ai_courtroom.config import Config, DEFAULT_CONFIG
-from ai_courtroom.training.trainer import AgentBatch, _normalize_rewards
+from courtroom.agents.agent_pool import AgentPool
+from courtroom.config import Config, DEFAULT_CONFIG
+from courtroom.training.trainer import AgentBatch, _normalize_rewards
 
 logger = logging.getLogger(__name__)
 

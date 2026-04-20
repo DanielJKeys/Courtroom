@@ -25,7 +25,7 @@ from urllib.parse import urlencode
 import requests
 from tqdm import tqdm
 
-from ai_courtroom.data.schema import (
+from ..schema import (
     CaseRecord, CurriculumStage, DataSource, Domain, Outcome,
     clean_legal_text, infer_domain_from_text, truncate_to_tokens,
 )

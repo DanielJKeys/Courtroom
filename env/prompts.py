@@ -13,7 +13,7 @@ Design principles:
 
 from __future__ import annotations
 
-from ai_courtroom.data.schema import CaseRecord
+from courtroom.data.schema import CaseRecord
 
 # ─── Shared preamble ─────────────────────────────────────────────────────────
 

@@ -40,7 +40,7 @@ from typing import Any, Optional
 import gymnasium
 import numpy as np
 from pettingzoo import AECEnv
-from pettingzoo.utils.agent_selector import AgentSelector
+from pettingzoo.utils import agent_selector as AgentSelector
 
 from courtroom.config import Config, DEFAULT_CONFIG
 from courtroom.data.case_db import CaseDatabase
@@ -199,7 +199,7 @@ class CourtRoomEnv(AECEnv):
             if not cases:
                 raise RuntimeError(
                     "CaseDatabase returned no cases. "
-                    "Run the data pipeline first: python -m ai_courtroom.data.pipeline"
+                    "Run the data pipeline first: python -m courtroom.data.pipeline"
                 )
             self._current_case = cases[0]
 

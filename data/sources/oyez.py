@@ -23,7 +23,7 @@ from typing import Iterator, Optional
 import requests
 from tqdm import tqdm
 
-from ai_courtroom.data.schema import (
+from ..schema import (
     CaseRecord, CurriculumStage, DataSource, Domain, Outcome,
     compute_difficulty, truncate_to_tokens,
 )

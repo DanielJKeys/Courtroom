@@ -243,13 +243,13 @@ def main():
     print(f"   DB:       {args.db} ({stats['train']} train cases)")
     print(f"   Resume:   {args.resume or 'no'}\n")
 
-    from ai_courtroom.training.trainer import CourtroomTrainer
+    from courtroom.training.trainer import CourtroomTrainer
     trainer = CourtroomTrainer(config=config, case_db=db)
     trainer.setup()
 
     if args.eval_only:
         logger.info("Eval-only mode: skipping training")
-        from ai_courtroom.evaluation.evaluator import Evaluator
+        from courtroom.evaluation.evaluator import Evaluator
         evaluator = Evaluator(trainer.pool, db, config)
         summary = evaluator.evaluate(n_cases=args.n_eval, verbose=True)
         summary.print_summary()
@@ -260,7 +260,7 @@ def main():
 
     # ── Final evaluation ──────────────────────────────────────────────────────
     logger.info("Training complete. Running final evaluation…")
-    from ai_courtroom.evaluation.evaluator import Evaluator
+    from courtroom.evaluation.evaluator import Evaluator
     evaluator = Evaluator(trainer.pool, db, config)
     summary = evaluator.evaluate(verbose=True)
     summary.print_summary()

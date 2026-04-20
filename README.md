@@ -26,7 +26,12 @@ make dry-run
 # 4. Run the test suite (149 tests, ~3s)
 make test
 
-# 5. Train (requires GPU + training deps)
+# 5. Launch the Streamlit UI dashboard
+courtroom-ui
+# or
+python -m streamlit run ui/app.py
+
+# 6. Train (requires GPU + training deps)
 pip install -e ".[train]"
 make train
 ```
@@ -54,7 +59,7 @@ make train
 ## Project Structure
 
 ```
-ai_courtroom/
+courtroom/
 ├── data/
 │   ├── schema.py              # CaseRecord dataclass — canonical data contract
 │   ├── case_db.py             # SQLite database with curriculum-aware sampling

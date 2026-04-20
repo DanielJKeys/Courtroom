@@ -32,7 +32,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
 @pytest.fixture
 def sample_case():
     """A minimal valid CaseRecord for testing."""
-    from ai_courtroom.data.schema import (
+    from courtroom.data.schema import (
         CaseRecord, CurriculumStage, DataSource, Domain, Outcome,
     )
     return CaseRecord(
@@ -71,8 +71,8 @@ def sample_case():
 @pytest.fixture
 def in_memory_db(sample_case):
     """A CaseDatabase populated with test cases (in-memory SQLite)."""
-    from ai_courtroom.data.case_db import CaseDatabase
-    from ai_courtroom.data.schema import (
+    from courtroom.data.case_db import CaseDatabase
+    from courtroom.data.schema import (
         CaseRecord, CurriculumStage, DataSource, Domain, Outcome,
     )
 
@@ -116,8 +116,8 @@ def in_memory_db(sample_case):
 @pytest.fixture
 def env(in_memory_db):
     """A CourtRoomEnv backed by the in-memory test database."""
-    from ai_courtroom.config import Config
-    from ai_courtroom.env.courtroom_env import CourtRoomEnv
+    from courtroom.config import Config
+    from courtroom.env.courtroom_env import CourtRoomEnv
     cfg = Config()
     cfg.env.max_turns = 4          # Short episodes for fast tests
     cfg.reward.grounding_bonus = 0.0    # Disable shaped rewards for clean assertions
@@ -129,14 +129,14 @@ def env(in_memory_db):
 
 class TestCaseRecord:
     def test_make_id_is_deterministic(self):
-        from ai_courtroom.data.schema import CaseRecord
+        from courtroom.data.schema import CaseRecord
         id1 = CaseRecord.make_id("scdb", "12345")
         id2 = CaseRecord.make_id("scdb", "12345")
         assert id1 == id2
         assert len(id1) == 32
 
     def test_make_id_differs_by_source(self):
-        from ai_courtroom.data.schema import CaseRecord
+        from courtroom.data.schema import CaseRecord
         id1 = CaseRecord.make_id("scdb", "12345")
         id2 = CaseRecord.make_id("courtlistener", "12345")
         assert id1 != id2
@@ -149,12 +149,12 @@ class TestCaseRecord:
         assert not sample_case.is_usable
 
     def test_is_usable_fails_unknown_outcome(self, sample_case):
-        from ai_courtroom.data.schema import Outcome
+        from courtroom.data.schema import Outcome
         sample_case.actual_outcome = Outcome.UNKNOWN
         assert not sample_case.is_usable
 
     def test_roundtrip_serialization(self, sample_case):
-        from ai_courtroom.data.schema import CaseRecord
+        from courtroom.data.schema import CaseRecord
         d = sample_case.to_dict()
         restored = CaseRecord.from_dict(d)
         assert restored.case_id == sample_case.case_id
@@ -163,23 +163,23 @@ class TestCaseRecord:
         assert restored.charges_or_claims == sample_case.charges_or_claims
 
     def test_domain_inference(self):
-        from ai_courtroom.data.schema import Domain, infer_domain_from_text
+        from courtroom.data.schema import Domain, infer_domain_from_text
         text = "The defendant was charged with murder and sentenced to prison."
         assert infer_domain_from_text(text) == Domain.CRIMINAL
 
     def test_compute_difficulty_unanimous(self):
-        from ai_courtroom.data.schema import compute_difficulty
+        from courtroom.data.schema import compute_difficulty
         # 9-0 unanimous should be difficulty ~0
         assert compute_difficulty(9, 9) == 0.0
 
     def test_compute_difficulty_close(self):
-        from ai_courtroom.data.schema import compute_difficulty
+        from courtroom.data.schema import compute_difficulty
         # 5-4 split → maximum contest
         d = compute_difficulty(5, 9)
         assert d > 0.8
 
     def test_truncate_to_tokens(self):
-        from ai_courtroom.data.schema import truncate_to_tokens
+        from courtroom.data.schema import truncate_to_tokens
         long_text = "word " * 1000
         result = truncate_to_tokens(long_text, max_tokens=50)
         assert len(result) < len(long_text)
@@ -238,7 +238,7 @@ class TestCaseDatabase:
 
 class TestRewardEngine:
     def test_parse_verdict_prosecution_wins(self):
-        from ai_courtroom.env.reward_engine import parse_judge_verdict
+        from courtroom.env.reward_engine import parse_judge_verdict
         text = (
             "RULING: prosecution_wins\n"
             "CONFIDENCE: 0.85\n"
@@ -250,27 +250,27 @@ class TestRewardEngine:
         assert "prosecution" in rationale.lower()
 
     def test_parse_verdict_defense_wins(self):
-        from ai_courtroom.env.reward_engine import parse_judge_verdict
+        from courtroom.env.reward_engine import parse_judge_verdict
         text = "RULING: defense_wins\nCONFIDENCE: 0.7\nRATIONALE: Defense was better."
         ruling, conf, _ = parse_judge_verdict(text)
         assert ruling == "defense_wins"
         assert abs(conf - 0.7) < 0.001
 
     def test_parse_verdict_malformed_defaults_to_defense(self):
-        from ai_courtroom.env.reward_engine import parse_judge_verdict
+        from courtroom.env.reward_engine import parse_judge_verdict
         ruling, conf, _ = parse_judge_verdict("I cannot decide.")
         assert ruling == "defense_wins"
         assert conf == 0.5
 
     def test_parse_verdict_case_insensitive(self):
-        from ai_courtroom.env.reward_engine import parse_judge_verdict
+        from courtroom.env.reward_engine import parse_judge_verdict
         text = "ruling: PROSECUTION_WINS\nconfidence: 0.9\nrationale: clear case"
         ruling, _, _ = parse_judge_verdict(text)
         assert ruling == "prosecution_wins"
 
     def test_episode_rewards_prosecution_correct(self, sample_case):
-        from ai_courtroom.config import Config
-        from ai_courtroom.env.reward_engine import RewardEngine
+        from courtroom.config import Config
+        from courtroom.env.reward_engine import RewardEngine
         engine = RewardEngine(Config().reward)
         verdict = (
             "RULING: prosecution_wins\nCONFIDENCE: 0.9\n"
@@ -284,8 +284,8 @@ class TestRewardEngine:
         assert rewards.judge_correct is True
 
     def test_episode_rewards_judge_wrong(self, sample_case):
-        from ai_courtroom.config import Config
-        from ai_courtroom.env.reward_engine import RewardEngine
+        from courtroom.config import Config
+        from courtroom.env.reward_engine import RewardEngine
         engine = RewardEngine(Config().reward)
         # Judge rules for defense but actual outcome is prosecution wins
         verdict = (
@@ -299,8 +299,8 @@ class TestRewardEngine:
         assert rewards.judge_correct is False
 
     def test_grounding_bonus(self, sample_case):
-        from ai_courtroom.config import Config
-        from ai_courtroom.env.reward_engine import RewardEngine, compute_grounding_bonus
+        from courtroom.config import Config
+        from courtroom.env.reward_engine import RewardEngine, compute_grounding_bonus
         cfg = Config().reward
         cfg.grounding_bonus = 0.05
         # Argument that references words from the case facts
@@ -312,8 +312,8 @@ class TestRewardEngine:
         assert bonus == pytest.approx(0.05)
 
     def test_repetition_penalty(self):
-        from ai_courtroom.config import Config
-        from ai_courtroom.env.reward_engine import compute_repetition_penalty
+        from courtroom.config import Config
+        from courtroom.env.reward_engine import compute_repetition_penalty
         cfg = Config().reward
         cfg.repetition_penalty = -0.1
         prior = ["The defendant was clearly guilty of tax evasion in this matter."]
@@ -323,8 +323,8 @@ class TestRewardEngine:
         assert penalty == pytest.approx(-0.1)
 
     def test_no_repetition_penalty_for_different_arg(self):
-        from ai_courtroom.config import Config
-        from ai_courtroom.env.reward_engine import compute_repetition_penalty
+        from courtroom.config import Config
+        from courtroom.env.reward_engine import compute_repetition_penalty
         cfg = Config().reward
         cfg.repetition_penalty = -0.1
         prior = ["The defendant was clearly guilty of tax evasion."]
@@ -337,19 +337,19 @@ class TestRewardEngine:
 
 class TestPrompts:
     def test_prosecutor_prompt_contains_case_facts(self, sample_case):
-        from ai_courtroom.env.prompts import prosecutor_turn_prompt
+        from courtroom.env.prompts import prosecutor_turn_prompt
         prompt = prosecutor_turn_prompt(sample_case, [], 0)
         assert sample_case.title in prompt
         assert "prosecution" in prompt.lower() or "prosecutor" in prompt.lower()
 
     def test_defense_prompt_contains_case_facts(self, sample_case):
-        from ai_courtroom.env.prompts import defense_turn_prompt
+        from courtroom.env.prompts import defense_turn_prompt
         prompt = defense_turn_prompt(sample_case, [], 1)
         assert sample_case.title in prompt
         assert "defense" in prompt.lower()
 
     def test_judge_prompt_does_not_contain_outcome(self, sample_case):
-        from ai_courtroom.env.prompts import judge_verdict_prompt
+        from courtroom.env.prompts import judge_verdict_prompt
         prompt = judge_verdict_prompt(sample_case, [])
         # The outcome_notes field (ground truth) must NOT appear in the judge prompt.
         # Note: "prosecution_wins" / "defense_wins" DO appear as format instructions —
@@ -359,14 +359,14 @@ class TestPrompts:
         assert sample_case.actual_outcome.value not in prompt.split("RULING:")[0]
 
     def test_judge_prompt_contains_format_instructions(self, sample_case):
-        from ai_courtroom.env.prompts import judge_verdict_prompt
+        from courtroom.env.prompts import judge_verdict_prompt
         prompt = judge_verdict_prompt(sample_case, [])
         assert "RULING" in prompt
         assert "CONFIDENCE" in prompt
         assert "RATIONALE" in prompt
 
     def test_transcript_formatting(self, sample_case):
-        from ai_courtroom.env.prompts import prosecutor_turn_prompt
+        from courtroom.env.prompts import prosecutor_turn_prompt
         transcript = [
             {"role": "prosecutor", "text": "Prosecution opening argument here."},
             {"role": "defense", "text": "Defense rebuttal argument here."},
@@ -524,7 +524,7 @@ class TestCourtRoomEnv:
 
 class TestRolloutBuffer:
     def test_add_and_len(self):
-        from ai_courtroom.training.rollout_buffer import RolloutBuffer, Experience
+        from courtroom.training.rollout_buffer import RolloutBuffer, Experience
         buf = RolloutBuffer(agent="prosecutor", capacity=100)
         exp = Experience(
             agent="prosecutor", case_id="c1", episode=0, turn=0,
@@ -535,7 +535,7 @@ class TestRolloutBuffer:
         assert len(buf) == 1
 
     def test_capacity_limit(self):
-        from ai_courtroom.training.rollout_buffer import RolloutBuffer, Experience
+        from courtroom.training.rollout_buffer import RolloutBuffer, Experience
         buf = RolloutBuffer(agent="prosecutor", capacity=5)
         for i in range(10):
             exp = Experience(
@@ -547,7 +547,7 @@ class TestRolloutBuffer:
         assert len(buf) == 5  # Capped at capacity
 
     def test_sample_batch_normalization(self):
-        from ai_courtroom.training.rollout_buffer import RolloutBuffer, Experience
+        from courtroom.training.rollout_buffer import RolloutBuffer, Experience
         buf = RolloutBuffer(agent="defense", capacity=100)
         for i, r in enumerate([0.0, 0.0, 1.0, 1.0]):
             exp = Experience(
@@ -563,7 +563,7 @@ class TestRolloutBuffer:
         assert abs(mean) < 1e-5
 
     def test_stats_returns_dict(self):
-        from ai_courtroom.training.rollout_buffer import RolloutBuffer
+        from courtroom.training.rollout_buffer import RolloutBuffer
         buf = RolloutBuffer(agent="judge", capacity=100)
         stats = buf.stats()
         assert stats["agent"] == "judge"

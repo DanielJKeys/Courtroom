@@ -13,11 +13,14 @@ GRPO reference: DeepSeekMath https://arxiv.org/abs/2402.03300
 
 from __future__ import annotations
 
+import dataclasses
 import json
 import logging
 import math
+import shutil
 import time
 from dataclasses import dataclass, field
+from datetime import datetime
 from pathlib import Path
 from typing import Optional
 
@@ -410,6 +413,11 @@ class CourtroomTrainer:
         self.wb: Optional[WandbLogger] = None
         self._episode = 0
         self._buffers = MultiAgentRolloutBuffer(capacity_per_agent=4000)
+        
+        # Track best models for checkpointing
+        self.best_judge_accuracy = 0.0
+        self.best_avg_reward = 0.0
+        self.last_metrics: dict = {}
 
     def setup(self, db_path: Optional[str] = None) -> None:
         """Load all components. Must be called before train()."""
@@ -436,6 +444,97 @@ class CourtroomTrainer:
         self.wb = WandbLogger(self.config)
         logger.info("Trainer ready.")
 
+    def _save_checkpoint_with_metadata(
+        self, ckpt_dir: Path, metrics: dict, checkpoint_type: str = "regular"
+    ) -> None:
+        """
+        Save adapters + training state + metadata.
+        
+        Args:
+            ckpt_dir: Directory to save checkpoint
+            metrics: Performance metrics (judge_accuracy, rewards, etc.)
+            checkpoint_type: "regular", "best_judge", "best_rewards"
+        """
+        ckpt_dir.mkdir(parents=True, exist_ok=True)
+        
+        # Save adapter weights
+        self.pool.save_adapters(str(ckpt_dir))
+        
+        # Save training state (optimizer + scheduler for true resumption)
+        train_state = {
+            "episode": self._episode,
+            "best_judge_accuracy": self.best_judge_accuracy,
+            "best_avg_reward": self.best_avg_reward,
+            "optimizer_states": {
+                a: self.updaters[a].optimizer.state_dict() 
+                for a in AGENTS
+            },
+            "scheduler_states": {
+                a: self.updaters[a].scheduler.state_dict() 
+                for a in AGENTS
+            },
+        }
+        torch.save(train_state, ckpt_dir / "training_state.pt")
+        
+        # Save checkpoint metadata
+        metadata = {
+            "episode": self._episode,
+            "timestamp": datetime.now().isoformat(),
+            "checkpoint_type": checkpoint_type,
+            "judge_accuracy": metrics.get("judge_accuracy", 0.0),
+            "judge_win_rate": metrics.get("judge_win_rate", 0.0),
+            "rewards": metrics.get("avg_rewards", {}),
+            "losses": metrics.get("losses", {}),
+            "config": dataclasses.asdict(self.config),
+        }
+        with open(ckpt_dir / "metadata.json", "w") as f:
+            json.dump(metadata, f, indent=2)
+        
+        logger.info(f"✓ Checkpoint saved: {ckpt_dir.name} (type={checkpoint_type})")
+
+    def _cleanup_old_checkpoints(self, keep_n: int = 5) -> None:
+        """Keep only N most recent regular checkpoints (not best models)."""
+        try:
+            # Get all regular episode checkpoints, exclude best_* and latest
+            all_regular = sorted([
+                d for d in CHECKPOINT_DIR.glob("episode_*") 
+                if d.is_dir()
+            ])
+            
+            if len(all_regular) > keep_n:
+                to_delete = all_regular[:-keep_n]
+                for ckpt in to_delete:
+                    try:
+                        shutil.rmtree(ckpt)
+                        logger.debug(f"Deleted old checkpoint: {ckpt.name}")
+                    except Exception as e:
+                        logger.warning(f"Failed to delete {ckpt}: {e}")
+                        
+                logger.info(f"Cleaned up {len(to_delete)} old checkpoints (kept {keep_n})")
+        except Exception as e:
+            logger.warning(f"Checkpoint cleanup failed: {e}")
+
+    def _load_training_state(self, ckpt_dir: Path) -> None:
+        """Load optimizer and scheduler states to resume training properly."""
+        state_file = ckpt_dir / "training_state.pt"
+        if not state_file.exists():
+            logger.warning(f"No training_state.pt found in {ckpt_dir}, optimizer will restart")
+            return
+        
+        try:
+            state = torch.load(state_file, map_location=self.pool.device)
+            for agent in AGENTS:
+                if agent in state.get("optimizer_states", {}):
+                    self.updaters[agent].optimizer.load_state_dict(state["optimizer_states"][agent])
+                if agent in state.get("scheduler_states", {}):
+                    self.updaters[agent].scheduler.load_state_dict(state["scheduler_states"][agent])
+            
+            self.best_judge_accuracy = state.get("best_judge_accuracy", 0.0)
+            self.best_avg_reward = state.get("best_avg_reward", 0.0)
+            logger.info("✓ Loaded training state (optimizer + scheduler)")
+        except Exception as e:
+            logger.warning(f"Failed to load training state: {e}")
+
     def train(self, resume_from: Optional[str] = None) -> None:
         """Run the full training loop, optionally resuming from a checkpoint."""
         if self.pool is None:
@@ -448,6 +547,14 @@ class CourtroomTrainer:
         if resume_from:
             self.pool.load_adapters(resume_from)
             logger.info(f"Resumed from {resume_from}")
+            # Load optimizer and scheduler state for warm resumption
+            resume_path = Path(resume_from)
+            if resume_path.is_dir():
+                self._load_training_state(resume_path)
+            elif resume_path.name == "latest":
+                latest_actual = CHECKPOINT_DIR / "latest"
+                if latest_actual.is_symlink():
+                    self._load_training_state(latest_actual.resolve())
 
         logger.info(f"Starting training: {tc.max_episodes} episodes, batch={tc.batch_size}")
         start_time = time.time()
@@ -563,7 +670,17 @@ class CourtroomTrainer:
             # ── Checkpoint + league registration ──────────────────────────
             if self._episode % tc.save_interval == 0:
                 ckpt_dir = CHECKPOINT_DIR / f"episode_{self._episode:07d}"
-                self.pool.save_adapters(str(ckpt_dir))
+                
+                # Prepare metrics for checkpoint metadata
+                ckpt_metrics = {
+                    "judge_accuracy": j_correct,
+                    "judge_win_rate": p_win_rate,
+                    "avg_rewards": avg_rewards,
+                    "losses": {a: metrics.get(a, {}).get("loss", 0.0) for a in AGENTS},
+                }
+                
+                # Save regular checkpoint with metadata
+                self._save_checkpoint_with_metadata(ckpt_dir, ckpt_metrics, "regular")
 
                 # "latest" symlink for easy --resume
                 latest = CHECKPOINT_DIR / "latest"
@@ -574,13 +691,30 @@ class CourtroomTrainer:
                 except OSError:
                     pass
 
+                # Track and save best models
+                if j_correct > self.best_judge_accuracy:
+                    self.best_judge_accuracy = j_correct
+                    best_dir = CHECKPOINT_DIR / "best_judge"
+                    self._save_checkpoint_with_metadata(best_dir, ckpt_metrics, "best_judge")
+                    logger.info(f"🏆 New best judge accuracy: {j_correct:.1%}")
+
+                avg_reward_sum = sum(avg_rewards.values())
+                if avg_reward_sum > self.best_avg_reward:
+                    self.best_avg_reward = avg_reward_sum
+                    best_dir = CHECKPOINT_DIR / "best_rewards"
+                    self._save_checkpoint_with_metadata(best_dir, ckpt_metrics, "best_rewards")
+                    logger.info(f"🏆 New best avg reward: {avg_reward_sum:.3f}")
+
                 if self.league:
                     self.league.add_checkpoint(
                         episode=self._episode,
                         checkpoint_dir=ckpt_dir,
                         metrics={"judge_accuracy": j_correct, "prosecutor_win_rate": p_win_rate},
                     )
-                logger.info(f"Checkpoint: {ckpt_dir}")
+
+                # Cleanup old checkpoints periodically
+                if self._episode % (tc.save_interval * 10) == 0:
+                    self._cleanup_old_checkpoints(keep_n=5)
 
         logger.info(
             f"Training complete — {self._episode} episodes in "
@@ -592,7 +726,7 @@ class CourtroomTrainer:
     def _run_periodic_eval(self) -> None:
         """Run a quick mid-training evaluation (50 cases)."""
         try:
-            from ai_courtroom.evaluation.evaluator import Evaluator
+            from courtroom.evaluation.evaluator import Evaluator
             ev = Evaluator(self.pool, self.case_db, self.config)
             summary = ev.evaluate(n_cases=50, verbose=False)
             logger.info(

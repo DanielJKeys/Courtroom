@@ -309,6 +309,65 @@ class AgentPool:
         """Put all adapters in eval mode."""
         self.model.eval()
 
+    def export_merged_model(
+        self,
+        checkpoint_dir: str,
+        output_dir: str,
+        agents: list[str] | None = None,
+    ) -> None:
+        """
+        Export merged (adapter + base) models for inference deployment.
+
+        Merges each agent's LoRA adapters into the base model and saves as
+        standalone models. These can be loaded without the base model for faster inference.
+
+        Args:
+            checkpoint_dir: Directory containing saved adapters.
+            output_dir: Directory to save merged models.
+            agents: Which agents to export. Defaults to all.
+        """
+        from pathlib import Path
+        checkpoint_dir = Path(checkpoint_dir)
+        output_dir = Path(output_dir)
+        output_dir.mkdir(parents=True, exist_ok=True)
+        agents = agents or AGENT_NAMES
+
+        # Load adapters if not already loaded
+        try:
+            self.load_adapters(str(checkpoint_dir), agents=agents)
+        except Exception as e:
+            logger.warning(f"Could not load adapters: {e}")
+
+        self.eval_mode()
+
+        for agent in agents:
+            try:
+                # Switch to agent's adapter
+                self._switch_adapter(agent)
+                logger.info(f"Merging {agent} adapter...")
+
+                # Merge adapter into base model
+                merged_model = self.model.merge_and_unload()
+
+                # Save merged model
+                agent_output = output_dir / f"agent_{agent}"
+                agent_output.mkdir(parents=True, exist_ok=True)
+                merged_model.save_pretrained(str(agent_output))
+                self.tokenizer.save_pretrained(str(agent_output))
+
+                logger.info(f"✓ Exported {agent} to {agent_output}")
+
+                # Reload adapter for next agent (merge_and_unload() removes it)
+                self.model.load_adapter(
+                    str(checkpoint_dir / agent),
+                    adapter_name=agent,
+                )
+
+            except Exception as e:
+                logger.error(f"Failed to export {agent}: {e}", exc_info=True)
+
+        logger.info(f"✓ All models exported to {output_dir}")
+
     @property
     def is_loaded(self) -> bool:
         return self._loaded

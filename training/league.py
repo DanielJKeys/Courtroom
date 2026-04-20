@@ -28,7 +28,7 @@ from pathlib import Path
 from typing import Optional
 
 
-from ai_courtroom.config import Config, DEFAULT_CONFIG, CHECKPOINT_DIR
+from courtroom.config import Config, DEFAULT_CONFIG, CHECKPOINT_DIR
 
 logger = logging.getLogger(__name__)
 

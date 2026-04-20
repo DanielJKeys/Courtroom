@@ -1,0 +1,23 @@
+# Example: Learning Rate Sweep
+# Run multiple training experiments with different learning rates
+
+experiments:
+  - name: "lr_1e-5"
+    config:
+      train.learning_rate: 1e-5
+
+  - name: "lr_5e-5"
+    config:
+      train.learning_rate: 5e-5
+
+  - name: "lr_1e-4"
+    config:
+      train.learning_rate: 1e-4
+
+  - name: "lr_5e-4"
+    config:
+      train.learning_rate: 5e-4
+
+  - name: "lr_1e-3"
+    config:
+      train.learning_rate: 1e-3

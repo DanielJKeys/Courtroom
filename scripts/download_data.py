@@ -21,8 +21,8 @@ from pathlib import Path
 # Allow running from repo root
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
 
-from ai_courtroom.config import DEFAULT_CONFIG, DB_PATH, RAW_DATA_DIR
-from ai_courtroom.data.pipeline import run_pipeline
+from courtroom.config import DEFAULT_CONFIG, DB_PATH, RAW_DATA_DIR
+from courtroom.data.pipeline import run_pipeline
 
 
 def main():

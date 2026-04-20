@@ -1,0 +1,11 @@
+# Streamlit cache
+.streamlit/
+__pycache__/
+*.pyc
+.pytest_cache/
+*.egg-info/
+.venv/
+
+# UI temporary files
+*.tmp
+cache/

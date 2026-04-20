@@ -1,0 +1,23 @@
+# Example: LoRA Rank Sweep
+# Test different LoRA adapter ranks for model capacity
+
+experiments:
+  - name: "lora_rank_4"
+    config:
+      model.lora_rank: 4
+
+  - name: "lora_rank_8"
+    config:
+      model.lora_rank: 8
+
+  - name: "lora_rank_16"
+    config:
+      model.lora_rank: 16
+
+  - name: "lora_rank_32"
+    config:
+      model.lora_rank: 32
+
+  - name: "lora_rank_64"
+    config:
+      model.lora_rank: 64

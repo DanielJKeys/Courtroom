@@ -35,7 +35,7 @@ class TestConfigFromYaml:
         return p
 
     def test_nested_model_override(self, tmp_path):
-        from ai_courtroom.config import Config
+        from courtroom.config import Config
         p = self._write_yaml("model:\n  lora_rank: 8\n  temperature: 0.7\n", tmp_path)
         cfg = Config.from_yaml(p)
         assert cfg.model.lora_rank == 8
@@ -44,7 +44,7 @@ class TestConfigFromYaml:
         assert cfg.model.lora_alpha == 32
 
     def test_nested_train_override(self, tmp_path):
-        from ai_courtroom.config import Config
+        from courtroom.config import Config
         p = self._write_yaml(
             "train:\n  max_episodes: 999\n  batch_size: 4\n  save_interval: 100\n",
             tmp_path,
@@ -55,31 +55,31 @@ class TestConfigFromYaml:
         assert cfg.train.save_interval == 100
 
     def test_top_level_scalar_wandb_project(self, tmp_path):
-        from ai_courtroom.config import Config
+        from courtroom.config import Config
         p = self._write_yaml("wandb_project: my-project\n", tmp_path)
         cfg = Config.from_yaml(p)
         assert cfg.wandb_project == "my-project"
 
     def test_top_level_scalar_null_wandb(self, tmp_path):
-        from ai_courtroom.config import Config
+        from courtroom.config import Config
         p = self._write_yaml("wandb_project: null\n", tmp_path)
         cfg = Config.from_yaml(p)
         assert cfg.wandb_project is None
 
     def test_top_level_scalar_log_level(self, tmp_path):
-        from ai_courtroom.config import Config
+        from courtroom.config import Config
         p = self._write_yaml("log_level: DEBUG\n", tmp_path)
         cfg = Config.from_yaml(p)
         assert cfg.log_level == "DEBUG"
 
     def test_top_level_eval_interval(self, tmp_path):
-        from ai_courtroom.config import Config
+        from courtroom.config import Config
         p = self._write_yaml("eval_interval: 250\n", tmp_path)
         cfg = Config.from_yaml(p)
         assert cfg.eval_interval == 250
 
     def test_mixed_nested_and_scalar(self, tmp_path):
-        from ai_courtroom.config import Config
+        from courtroom.config import Config
         yaml = (
             "model:\n  lora_rank: 4\n"
             "train:\n  max_episodes: 500\n  save_interval: 50\n"
@@ -95,20 +95,20 @@ class TestConfigFromYaml:
         assert cfg.log_level == "WARNING"
 
     def test_unknown_keys_ignored(self, tmp_path):
-        from ai_courtroom.config import Config
+        from courtroom.config import Config
         p = self._write_yaml("nonexistent_key: 999\nmodel:\n  bogus_field: abc\n", tmp_path)
         cfg = Config.from_yaml(p)  # Should not raise
         assert cfg.model.lora_rank == 16  # Default unchanged
 
     def test_empty_yaml_returns_defaults(self, tmp_path):
-        from ai_courtroom.config import Config
+        from courtroom.config import Config
         p = self._write_yaml("", tmp_path)
         cfg = Config.from_yaml(p)
         assert cfg.train.max_episodes == 50_000  # Default
 
     def test_full_config_yaml_roundtrip(self, tmp_path):
         """The bundled config.yaml parses without errors."""
-        from ai_courtroom.config import Config
+        from courtroom.config import Config
         yaml_path = Path(__file__).parent.parent / "config.yaml"
         if yaml_path.exists():
             cfg = Config.from_yaml(yaml_path)
@@ -121,8 +121,8 @@ class TestConfigFromYaml:
 class TestCaseDatabaseCount:
     @pytest.fixture
     def db_with_mix(self):
-        from ai_courtroom.data.case_db import CaseDatabase
-        from ai_courtroom.data.schema import (
+        from courtroom.data.case_db import CaseDatabase
+        from courtroom.data.schema import (
             CaseRecord, CurriculumStage, DataSource, Domain, Outcome,
         )
         db = CaseDatabase(":memory:")
@@ -166,7 +166,7 @@ class TestCaseDatabaseCount:
         assert n_eval >= 1  # At least one eval case
 
     def test_count_by_stage(self, db_with_mix):
-        from ai_courtroom.data.schema import CurriculumStage
+        from courtroom.data.schema import CurriculumStage
         s1 = db_with_mix.count(stage=CurriculumStage.STAGE_1)
         s2 = db_with_mix.count(stage=CurriculumStage.STAGE_2)
         s3 = db_with_mix.count(stage=CurriculumStage.STAGE_3)
@@ -175,7 +175,7 @@ class TestCaseDatabaseCount:
         assert s3 == 4
 
     def test_count_stage_and_eval(self, db_with_mix):
-        from ai_courtroom.data.schema import CurriculumStage
+        from courtroom.data.schema import CurriculumStage
         # Stage 1 train cases
         s1_train = db_with_mix.count(stage=CurriculumStage.STAGE_1, is_eval=False)
         s1_eval = db_with_mix.count(stage=CurriculumStage.STAGE_1, is_eval=True)
@@ -187,8 +187,8 @@ class TestCaseDatabaseCount:
 class TestLeagueManager:
     @pytest.fixture
     def league(self, tmp_path):
-        from ai_courtroom.config import Config
-        from ai_courtroom.training.league import LeagueManager
+        from courtroom.config import Config
+        from courtroom.training.league import LeagueManager
         cfg = Config()
         cfg.train.league_pool_size = 3
         cfg.train.league_mix_ratio = 0.5
@@ -264,8 +264,8 @@ class TestLeagueManager:
         assert 0.3 < true_rate < 0.7, f"Expected ~0.5, got {true_rate}"
 
     def test_registry_persists_across_instances(self, tmp_path):
-        from ai_courtroom.config import Config
-        from ai_courtroom.training.league import LeagueManager
+        from courtroom.config import Config
+        from courtroom.training.league import LeagueManager
 
         cfg = Config()
         cfg.train.league_pool_size = 5
@@ -289,7 +289,7 @@ class TestLeagueManager:
 
 class TestRolloutBufferPersistence:
     def _make_exp(self, agent: str, i: int):
-        from ai_courtroom.training.rollout_buffer import Experience
+        from courtroom.training.rollout_buffer import Experience
         return Experience(
             agent=agent,
             case_id=f"case-{i}",
@@ -305,7 +305,7 @@ class TestRolloutBufferPersistence:
         )
 
     def test_save_and_load_roundtrip(self, tmp_path):
-        from ai_courtroom.training.rollout_buffer import RolloutBuffer
+        from courtroom.training.rollout_buffer import RolloutBuffer
         buf = RolloutBuffer("prosecutor", capacity=50)
         for i in range(10):
             buf.add(self._make_exp("prosecutor", i))
@@ -320,7 +320,7 @@ class TestRolloutBufferPersistence:
         assert len(buf2) == 10
 
     def test_load_preserves_rewards(self, tmp_path):
-        from ai_courtroom.training.rollout_buffer import RolloutBuffer
+        from courtroom.training.rollout_buffer import RolloutBuffer
         buf = RolloutBuffer("defense", capacity=20)
         for i in range(5):
             buf.add(self._make_exp("defense", i))
@@ -335,7 +335,7 @@ class TestRolloutBufferPersistence:
         assert original_rewards == loaded_rewards
 
     def test_load_append_mode(self, tmp_path):
-        from ai_courtroom.training.rollout_buffer import RolloutBuffer
+        from courtroom.training.rollout_buffer import RolloutBuffer
         buf = RolloutBuffer("judge", capacity=50)
         for i in range(4):
             buf.add(self._make_exp("judge", i))
@@ -348,14 +348,14 @@ class TestRolloutBufferPersistence:
         assert len(buf2) == 5
 
     def test_load_nonexistent_returns_zero(self, tmp_path):
-        from ai_courtroom.training.rollout_buffer import RolloutBuffer
+        from courtroom.training.rollout_buffer import RolloutBuffer
         buf = RolloutBuffer("prosecutor", capacity=10)
         loaded = buf.load(tmp_path / "nonexistent.jsonl")
         assert loaded == 0
         assert len(buf) == 0
 
     def test_multiagent_save_load(self, tmp_path):
-        from ai_courtroom.training.rollout_buffer import MultiAgentRolloutBuffer
+        from courtroom.training.rollout_buffer import MultiAgentRolloutBuffer
         mb = MultiAgentRolloutBuffer(capacity_per_agent=50)
         for agent in ["prosecutor", "defense", "judge"]:
             for i in range(5):
@@ -373,7 +373,7 @@ class TestRolloutBufferPersistence:
         assert len(mb2["judge"]) == 5
 
     def test_iter_batches_covers_all(self):
-        from ai_courtroom.training.rollout_buffer import RolloutBuffer
+        from courtroom.training.rollout_buffer import RolloutBuffer
         buf = RolloutBuffer("prosecutor", capacity=100)
         for i in range(17):
             buf.add(self._make_exp("prosecutor", i))
@@ -384,7 +384,7 @@ class TestRolloutBufferPersistence:
         assert len(all_seen) == 17
 
     def test_normalize_rewards_zero_mean(self):
-        from ai_courtroom.training.rollout_buffer import RolloutBuffer
+        from courtroom.training.rollout_buffer import RolloutBuffer
         buf = RolloutBuffer("defense", capacity=50)
         for reward in [0.0, 0.0, 0.0, 1.0, 1.0, 1.0]:
             e = self._make_exp("defense", 0)
@@ -430,7 +430,7 @@ class TestSCDBLoader:
         return row
 
     def test_loads_valid_row(self, tmp_path):
-        from ai_courtroom.data.sources.scdb import load_scdb
+        from courtroom.data.sources.scdb import load_scdb
         path = self._write_csv([self._base_row()], tmp_path)
         records = list(load_scdb(path))
         assert len(records) == 1
@@ -438,56 +438,56 @@ class TestSCDBLoader:
         assert records[0].is_usable
 
     def test_skips_pre_1946_cases(self, tmp_path):
-        from ai_courtroom.data.sources.scdb import load_scdb
+        from courtroom.data.sources.scdb import load_scdb
         path = self._write_csv([self._base_row(term="1940")], tmp_path)
         records = list(load_scdb(path))
         assert len(records) == 0
 
     def test_skips_unknown_party_winning(self, tmp_path):
-        from ai_courtroom.data.sources.scdb import load_scdb
+        from courtroom.data.sources.scdb import load_scdb
         path = self._write_csv([self._base_row(partyWinning="9")], tmp_path)
         records = list(load_scdb(path))
         assert len(records) == 0
 
     def test_unanimous_difficulty_near_zero(self, tmp_path):
-        from ai_courtroom.data.sources.scdb import load_scdb
+        from courtroom.data.sources.scdb import load_scdb
         path = self._write_csv([self._base_row(majVotes="9", minVotes="0")], tmp_path)
         records = list(load_scdb(path))
         assert len(records) == 1
         assert records[0].difficulty == pytest.approx(0.0)
 
     def test_close_decision_difficulty_high(self, tmp_path):
-        from ai_courtroom.data.sources.scdb import load_scdb
+        from courtroom.data.sources.scdb import load_scdb
         path = self._write_csv([self._base_row(majVotes="5", minVotes="4")], tmp_path)
         records = list(load_scdb(path))
         assert len(records) == 1
         assert records[0].difficulty > 0.8
 
     def test_domain_mapping_criminal(self, tmp_path):
-        from ai_courtroom.data.sources.scdb import load_scdb
-        from ai_courtroom.data.schema import Domain
+        from courtroom.data.sources.scdb import load_scdb
+        from courtroom.data.schema import Domain
         path = self._write_csv([self._base_row(issueArea="1")], tmp_path)
         records = list(load_scdb(path))
         assert records[0].domain == Domain.CRIMINAL
 
     def test_max_cases_respected(self, tmp_path):
-        from ai_courtroom.data.sources.scdb import load_scdb
+        from courtroom.data.sources.scdb import load_scdb
         rows = [self._base_row(caseId=f"case-{i}") for i in range(10)]
         path = self._write_csv(rows, tmp_path)
         records = list(load_scdb(path, max_cases=3))
         assert len(records) == 3
 
     def test_outcome_prosecution_wins_when_petitioner_wins_and_is_govt(self, tmp_path):
-        from ai_courtroom.data.sources.scdb import load_scdb
-        from ai_courtroom.data.schema import Outcome
+        from courtroom.data.sources.scdb import load_scdb
+        from courtroom.data.schema import Outcome
         # petitionerType=1 (US Gov), partyWinning=1 → prosecution wins
         path = self._write_csv([self._base_row(petitionerType="1", partyWinning="1")], tmp_path)
         records = list(load_scdb(path))
         assert records[0].actual_outcome == Outcome.PROSECUTION_WINS
 
     def test_outcome_defense_wins_when_govt_loses(self, tmp_path):
-        from ai_courtroom.data.sources.scdb import load_scdb
-        from ai_courtroom.data.schema import Outcome
+        from courtroom.data.sources.scdb import load_scdb
+        from courtroom.data.schema import Outcome
         # petitionerType=1 (US Gov), partyWinning=0 → defense wins
         path = self._write_csv([self._base_row(petitionerType="1", partyWinning="0")], tmp_path)
         records = list(load_scdb(path))
@@ -516,7 +516,7 @@ class TestCourtListenerNormalizer:
         return op
 
     def test_basic_normalization(self):
-        from ai_courtroom.data.sources.courtlistener import opinion_to_case_record
+        from courtroom.data.sources.courtlistener import opinion_to_case_record
         r = opinion_to_case_record(self._base_opinion(), court_slug="ca9")
         assert r is not None
         assert r.title == "United States v. Smith"
@@ -524,14 +524,14 @@ class TestCourtListenerNormalizer:
         assert r.is_usable
 
     def test_defense_outcome_from_reversed(self):
-        from ai_courtroom.data.sources.courtlistener import opinion_to_case_record
-        from ai_courtroom.data.schema import Outcome
+        from courtroom.data.sources.courtlistener import opinion_to_case_record
+        from courtroom.data.schema import Outcome
         r = opinion_to_case_record(self._base_opinion(), court_slug="ca9")
         assert r.actual_outcome == Outcome.DEFENSE_WINS
 
     def test_prosecution_outcome_from_affirmed(self):
-        from ai_courtroom.data.sources.courtlistener import opinion_to_case_record
-        from ai_courtroom.data.schema import Outcome
+        from courtroom.data.sources.courtlistener import opinion_to_case_record
+        from courtroom.data.schema import Outcome
         op = self._base_opinion()
         op["plain_text"] = "The conviction is affirmed. Judgment for plaintiff. We affirm."
         op["cluster"]["procedural_history"] = "affirmed"
@@ -539,27 +539,27 @@ class TestCourtListenerNormalizer:
         assert r.actual_outcome == Outcome.PROSECUTION_WINS
 
     def test_court_name_mapped_correctly(self):
-        from ai_courtroom.data.sources.courtlistener import opinion_to_case_record
+        from courtroom.data.sources.courtlistener import opinion_to_case_record
         r = opinion_to_case_record(self._base_opinion(), court_slug="ca9")
         assert "Ninth Circuit" in r.court
 
     def test_returns_none_for_missing_id(self):
-        from ai_courtroom.data.sources.courtlistener import opinion_to_case_record
+        from courtroom.data.sources.courtlistener import opinion_to_case_record
         op = self._base_opinion()
         del op["id"]
         r = opinion_to_case_record(op, court_slug="ca9")
         assert r is None
 
     def test_nos_to_domain_criminal(self):
-        from ai_courtroom.data.sources.courtlistener import opinion_to_case_record
-        from ai_courtroom.data.schema import Domain
+        from courtroom.data.sources.courtlistener import opinion_to_case_record
+        from courtroom.data.schema import Domain
         op = self._base_opinion()
         op["cluster"]["nature_of_suit"] = "530"  # Habeas corpus → Criminal
         r = opinion_to_case_record(op, court_slug="ca9")
         assert r.domain == Domain.CRIMINAL
 
     def test_year_extracted_from_date_filed(self):
-        from ai_courtroom.data.sources.courtlistener import opinion_to_case_record
+        from courtroom.data.sources.courtlistener import opinion_to_case_record
         op = self._base_opinion(date_filed="2005-03-22")
         r = opinion_to_case_record(op)
         assert r.year == 2005
@@ -588,7 +588,7 @@ class TestCAPNormalizer:
         return case
 
     def test_basic_normalization(self):
-        from ai_courtroom.data.sources.cap import cap_case_to_record
+        from courtroom.data.sources.cap import cap_case_to_record
         r = cap_case_to_record(self._base_case())
         assert r is not None
         assert r.title == "Doe v. State"
@@ -596,14 +596,14 @@ class TestCAPNormalizer:
         assert r.is_usable
 
     def test_defense_outcome_from_reversed(self):
-        from ai_courtroom.data.sources.cap import cap_case_to_record
-        from ai_courtroom.data.schema import Outcome
+        from courtroom.data.sources.cap import cap_case_to_record
+        from courtroom.data.schema import Outcome
         r = cap_case_to_record(self._base_case())
         assert r.actual_outcome == Outcome.DEFENSE_WINS
 
     def test_prosecution_outcome_from_affirmed(self):
-        from ai_courtroom.data.sources.cap import cap_case_to_record
-        from ai_courtroom.data.schema import Outcome
+        from courtroom.data.sources.cap import cap_case_to_record
+        from courtroom.data.schema import Outcome
         case = self._base_case()
         case["casebody"]["data"]["opinions"][0]["text"] = (
             "We affirm the conviction. Judgment affirmed. Plaintiff prevails."
@@ -612,20 +612,20 @@ class TestCAPNormalizer:
         assert r.actual_outcome == Outcome.PROSECUTION_WINS
 
     def test_skips_pre_1900_cases(self):
-        from ai_courtroom.data.sources.cap import cap_case_to_record
+        from courtroom.data.sources.cap import cap_case_to_record
         case = self._base_case(decision_date="1885-01-01")
         r = cap_case_to_record(case)
         assert r is None
 
     def test_returns_none_for_missing_id(self):
-        from ai_courtroom.data.sources.cap import cap_case_to_record
+        from courtroom.data.sources.cap import cap_case_to_record
         case = self._base_case()
         del case["id"]
         r = cap_case_to_record(case)
         assert r is None
 
     def test_court_name_extracted(self):
-        from ai_courtroom.data.sources.cap import cap_case_to_record
+        from courtroom.data.sources.cap import cap_case_to_record
         r = cap_case_to_record(self._base_case())
         assert "Cal" in r.court or "California" in r.court
 
@@ -661,7 +661,7 @@ class TestOyezNormalizer:
         return detail
 
     def test_basic_normalization(self):
-        from ai_courtroom.data.sources.oyez import oyez_case_to_record
+        from courtroom.data.sources.oyez import oyez_case_to_record
         r = oyez_case_to_record(self._base_detail())
         assert r is not None
         assert r.title == "Obergefell v. Hodges"
@@ -669,26 +669,26 @@ class TestOyezNormalizer:
         assert r.is_usable
 
     def test_prosecution_wins_when_petitioner_wins(self):
-        from ai_courtroom.data.sources.oyez import oyez_case_to_record
-        from ai_courtroom.data.schema import Outcome
+        from courtroom.data.sources.oyez import oyez_case_to_record
+        from courtroom.data.schema import Outcome
         r = oyez_case_to_record(self._base_detail())
         assert r.actual_outcome == Outcome.PROSECUTION_WINS
 
     def test_defense_wins_when_respondent_wins(self):
-        from ai_courtroom.data.sources.oyez import oyez_case_to_record
-        from ai_courtroom.data.schema import Outcome
+        from courtroom.data.sources.oyez import oyez_case_to_record
+        from courtroom.data.schema import Outcome
         detail = self._base_detail()
         detail["decisions"][0]["winning_party"] = "respondent"
         r = oyez_case_to_record(detail)
         assert r.actual_outcome == Outcome.DEFENSE_WINS
 
     def test_difficulty_from_votes(self):
-        from ai_courtroom.data.sources.oyez import oyez_case_to_record
+        from courtroom.data.sources.oyez import oyez_case_to_record
         r = oyez_case_to_record(self._base_detail())  # 5-4
         assert r.difficulty > 0.8
 
     def test_unanimous_low_difficulty(self):
-        from ai_courtroom.data.sources.oyez import oyez_case_to_record
+        from courtroom.data.sources.oyez import oyez_case_to_record
         detail = self._base_detail()
         detail["decisions"][0]["votes"] = [
             {"member": {"name": f"Justice{i}"}, "vote": "majority"} for i in range(9)
@@ -697,20 +697,20 @@ class TestOyezNormalizer:
         assert r.difficulty == pytest.approx(0.0)
 
     def test_returns_none_without_decisions(self):
-        from ai_courtroom.data.sources.oyez import oyez_case_to_record
+        from courtroom.data.sources.oyez import oyez_case_to_record
         detail = self._base_detail()
         detail["decisions"] = []
         r = oyez_case_to_record(detail)
         assert r is None
 
     def test_transcript_stored(self):
-        from ai_courtroom.data.sources.oyez import oyez_case_to_record
+        from courtroom.data.sources.oyez import oyez_case_to_record
         transcript = "KENNEDY: Counsel, what is your argument?\nCOUNSEL: Your Honor, the petitioner argues..."
         r = oyez_case_to_record(self._base_detail(), transcript=transcript)
         assert r.oyez_transcript == transcript
 
     def test_question_stored_as_claim(self):
-        from ai_courtroom.data.sources.oyez import oyez_case_to_record
+        from courtroom.data.sources.oyez import oyez_case_to_record
         r = oyez_case_to_record(self._base_detail())
         assert len(r.charges_or_claims) == 1
         assert "Fourteenth Amendment" in r.charges_or_claims[0]
@@ -720,7 +720,7 @@ class TestOyezNormalizer:
 
 class TestPipeline:
     def _make_records(self, n: int):
-        from ai_courtroom.data.schema import (
+        from courtroom.data.schema import (
             CaseRecord, CurriculumStage, DataSource, Domain, Outcome,
         )
         records = []
@@ -746,7 +746,7 @@ class TestPipeline:
         return records
 
     def test_bulk_insert_and_stats(self, tmp_path):
-        from ai_courtroom.data.case_db import CaseDatabase
+        from courtroom.data.case_db import CaseDatabase
         db = CaseDatabase(tmp_path / "test.db")
         records = self._make_records(20)
         inserted, skipped = db.bulk_insert(iter(records))
@@ -756,7 +756,7 @@ class TestPipeline:
         assert stats["total"] == 20
 
     def test_bulk_insert_skips_duplicates(self, tmp_path):
-        from ai_courtroom.data.case_db import CaseDatabase
+        from courtroom.data.case_db import CaseDatabase
         db = CaseDatabase(tmp_path / "test.db")
         records = self._make_records(5)
         db.bulk_insert(iter(records))
@@ -764,14 +764,14 @@ class TestPipeline:
         assert skipped == 5
 
     def test_eval_split_fraction(self, tmp_path):
-        from ai_courtroom.data.case_db import CaseDatabase
+        from courtroom.data.case_db import CaseDatabase
         db = CaseDatabase(tmp_path / "test.db")
         db.bulk_insert(iter(self._make_records(100)))
         n_eval = db.mark_eval_split(eval_fraction=0.2, seed=42)
         assert 15 <= n_eval <= 25  # ~20% of 100
 
     def test_iter_eval_yields_batches(self, tmp_path):
-        from ai_courtroom.data.case_db import CaseDatabase
+        from courtroom.data.case_db import CaseDatabase
         db = CaseDatabase(tmp_path / "test.db")
         db.bulk_insert(iter(self._make_records(50)))
         db.mark_eval_split(eval_fraction=0.2, seed=0)
@@ -785,8 +785,8 @@ class TestPipeline:
         assert len(all_eval) == n_eval
 
     def test_curriculum_sample_stage_progression(self, tmp_path):
-        from ai_courtroom.data.case_db import CaseDatabase
-        from ai_courtroom.data.schema import CurriculumStage, CaseRecord, DataSource, Domain, Outcome
+        from courtroom.data.case_db import CaseDatabase
+        from courtroom.data.schema import CurriculumStage, CaseRecord, DataSource, Domain, Outcome
         db = CaseDatabase(tmp_path / "test.db")
 
         # Add cases across all stages

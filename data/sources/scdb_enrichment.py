@@ -25,7 +25,7 @@ from typing import Optional
 
 import requests
 
-from ai_courtroom.data.schema import CaseRecord, truncate_to_tokens, clean_legal_text
+from ..schema import CaseRecord, truncate_to_tokens, clean_legal_text
 
 logger = logging.getLogger(__name__)
 

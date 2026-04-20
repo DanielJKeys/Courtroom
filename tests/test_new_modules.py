@@ -183,12 +183,12 @@ class TestAnalyzeLogs:
         assert len(result) == 5
 
     def test_sparkline_empty(self):
-        from ai_courtroom.scripts.analyze_logs import sparkline
+        from courtroom.scripts.analyze_logs import sparkline
         result = sparkline([], width=10)
         assert len(result) == 10
 
     def test_load_log(self, tmp_path):
-        from ai_courtroom.scripts.analyze_logs import load_log
+        from courtroom.scripts.analyze_logs import load_log
         log_file = tmp_path / "training_log.jsonl"
         entries = self._make_log_entries(10)
         with open(log_file, "w") as f:
@@ -199,26 +199,26 @@ class TestAnalyzeLogs:
         assert loaded[0]["episode"] == entries[0]["episode"]
 
     def test_print_summary_no_crash(self, capsys):
-        from ai_courtroom.scripts.analyze_logs import print_summary
+        from courtroom.scripts.analyze_logs import print_summary
         entries = self._make_log_entries(20)
         print_summary(entries, label="test_run")  # Should not raise
         captured = capsys.readouterr()
         assert "Judge" in captured.out or "judge" in captured.out
 
     def test_smooth(self):
-        from ai_courtroom.scripts.analyze_logs import _smooth
+        from courtroom.scripts.analyze_logs import _smooth
         values = [1.0, 2.0, 3.0, 4.0, 5.0]
         smoothed = _smooth(values, window=2)
         assert len(smoothed) == len(values)
 
     def test_trend_improving(self):
-        from ai_courtroom.scripts.analyze_logs import _trend
+        from courtroom.scripts.analyze_logs import _trend
         improving = [0.5] * 8 + [0.6, 0.65, 0.68, 0.7]
         result = _trend(improving)
         assert "↑" in result or "stable" in result  # Should detect improvement
 
     def test_trend_stable(self):
-        from ai_courtroom.scripts.analyze_logs import _trend
+        from courtroom.scripts.analyze_logs import _trend
         stable = [0.6 + 0.001 * i for i in range(20)]
         result = _trend(stable)
         assert "→" in result or "stable" in result
@@ -228,21 +228,21 @@ class TestAnalyzeLogs:
 
 class TestInspectEpisode:
     def test_stub_agent_prosecutor(self):
-        from ai_courtroom.scripts.inspect_episode import StubAgent
+        from courtroom.scripts.inspect_episode import StubAgent
         agent = StubAgent()
         response = agent.generate("prosecutor", "sys", "You are a prosecutor.")
         assert isinstance(response, str)
         assert len(response) > 20
 
     def test_stub_agent_defense(self):
-        from ai_courtroom.scripts.inspect_episode import StubAgent
+        from courtroom.scripts.inspect_episode import StubAgent
         agent = StubAgent()
         response = agent.generate("defense", "sys", "You are a defense attorney.")
         assert isinstance(response, str)
         assert len(response) > 20
 
     def test_stub_agent_judge(self):
-        from ai_courtroom.scripts.inspect_episode import StubAgent
+        from courtroom.scripts.inspect_episode import StubAgent
         agent = StubAgent()
         response = agent.generate("judge", "sys", "You are a judge.")
         assert "RULING:" in response
@@ -250,7 +250,7 @@ class TestInspectEpisode:
         assert "RATIONALE:" in response
 
     def test_stub_agent_alternates_templates(self):
-        from ai_courtroom.scripts.inspect_episode import StubAgent
+        from courtroom.scripts.inspect_episode import StubAgent
         agent = StubAgent()
         r1 = agent.generate("prosecutor", "", "")
         r2 = agent.generate("prosecutor", "", "")
@@ -258,7 +258,7 @@ class TestInspectEpisode:
         assert r1 != r2
 
     def test_run_episode_stub_completes(self, minimal_case, base_config):
-        from ai_courtroom.scripts.inspect_episode import StubAgent, run_episode
+        from courtroom.scripts.inspect_episode import StubAgent, run_episode
         stub = StubAgent()
         result = run_episode(minimal_case, base_config, stub, verbose=False)
         assert "turns" in result
@@ -268,7 +268,7 @@ class TestInspectEpisode:
         assert set(result["rewards"].keys()) == {"prosecutor", "defense", "judge"}
 
     def test_run_episode_produces_rewards(self, minimal_case, base_config):
-        from ai_courtroom.scripts.inspect_episode import StubAgent, run_episode
+        from courtroom.scripts.inspect_episode import StubAgent, run_episode
         stub = StubAgent()
         result = run_episode(minimal_case, base_config, stub, verbose=False)
         rewards = result["rewards"]
@@ -276,7 +276,7 @@ class TestInspectEpisode:
         assert rewards["prosecutor"] + rewards["defense"] == pytest.approx(1.0)
 
     def test_run_episode_judge_correct_flag_set(self, minimal_case, base_config):
-        from ai_courtroom.scripts.inspect_episode import StubAgent, run_episode
+        from courtroom.scripts.inspect_episode import StubAgent, run_episode
         stub = StubAgent()
         result = run_episode(minimal_case, base_config, stub, verbose=False)
         # judge_correct should be a bool
@@ -290,7 +290,7 @@ class TestPPOValueHead:
     def test_value_head_forward_shape(self):
         """Value head should output scalar per batch item."""
         import torch
-        from ai_courtroom.training.ppo_trainer import ValueHead
+        from courtroom.training.ppo_trainer import ValueHead
         head = ValueHead(hidden_size=512)
         batch = torch.randn(4, 10, 512)  # (batch=4, seq_len=10, hidden=512)
         out = head(batch)
@@ -300,7 +300,7 @@ class TestPPOValueHead:
     def test_value_head_no_gpu_cpu_forward(self):
         """Value head forward pass on CPU (no GPU required)."""
         import torch
-        from ai_courtroom.training.ppo_trainer import ValueHead
+        from courtroom.training.ppo_trainer import ValueHead
         head = ValueHead(hidden_size=128)
         batch = torch.randn(2, 5, 128)
         out = head(batch)
@@ -311,7 +311,7 @@ class TestPPOValueHead:
     def test_value_head_grad_flows(self):
         """Gradients should flow through the value head."""
         import torch
-        from ai_courtroom.training.ppo_trainer import ValueHead
+        from courtroom.training.ppo_trainer import ValueHead
         head = ValueHead(hidden_size=64)
         x = torch.randn(1, 3, 64, requires_grad=True)
         out = head(x)
@@ -322,7 +322,7 @@ class TestPPOValueHead:
     @pytest.mark.gpu
     def test_compute_advantages_unanimous_reward(self):
         """GAE with a single terminal reward should produce non-zero advantages."""
-        from ai_courtroom.training.ppo_trainer import PPOUpdater
+        from courtroom.training.ppo_trainer import PPOUpdater
         # We can't instantiate PPOUpdater without AgentPool, so test the math directly
         rewards = [0.0, 0.0, 0.0, 1.0]   # Only final step has reward
         values  = [0.2, 0.3, 0.4, 0.0]   # Bootstrap values
@@ -343,7 +343,7 @@ class TestPPOValueHead:
 
     @pytest.mark.gpu
     def test_ppo_stats_dataclass(self):
-        from ai_courtroom.training.ppo_trainer import PPOStats
+        from courtroom.training.ppo_trainer import PPOStats
         stats = PPOStats(policy_loss=0.5, value_loss=0.2, n_samples=10)
         assert stats.policy_loss == 0.5
         assert stats.clip_fraction == 0.0  # Default
@@ -353,7 +353,7 @@ class TestPPOValueHead:
 
 class TestRolloutBufferEnhanced:
     def test_add_episode_assigns_reward_to_all_turns(self):
-        from ai_courtroom.training.rollout_buffer import RolloutBuffer
+        from courtroom.training.rollout_buffer import RolloutBuffer
         buf = RolloutBuffer(agent="prosecutor", capacity=100)
         turns = [
             {"system": "sys", "prompt": f"prompt{i}", "response": f"arg{i}",
@@ -367,7 +367,7 @@ class TestRolloutBufferEnhanced:
         assert all(e.reward == pytest.approx(1.0) for e in batch)
 
     def test_iter_batches_covers_all_data(self):
-        from ai_courtroom.training.rollout_buffer import RolloutBuffer, Experience
+        from courtroom.training.rollout_buffer import RolloutBuffer, Experience
         buf = RolloutBuffer(agent="defense", capacity=100)
         for i in range(20):
             exp = Experience(
@@ -381,7 +381,7 @@ class TestRolloutBufferEnhanced:
         assert total == 20
 
     def test_save_and_load(self, tmp_path):
-        from ai_courtroom.training.rollout_buffer import RolloutBuffer, Experience
+        from courtroom.training.rollout_buffer import RolloutBuffer, Experience
         buf = RolloutBuffer(agent="judge", capacity=50)
         for i in range(10):
             exp = Experience(
@@ -401,7 +401,7 @@ class TestRolloutBufferEnhanced:
         assert len(new_buf) == 10
 
     def test_multi_agent_buffer_routes_correctly(self):
-        from ai_courtroom.training.rollout_buffer import MultiAgentRolloutBuffer
+        from courtroom.training.rollout_buffer import MultiAgentRolloutBuffer
         multi = MultiAgentRolloutBuffer(capacity_per_agent=50)
         turns = [{"system": "", "prompt": "", "response": "arg",
                   "token_ids": [1], "log_probs": [-0.5]}]
@@ -412,7 +412,7 @@ class TestRolloutBufferEnhanced:
         assert len(multi["judge"]) == 0
 
     def test_multi_agent_buffer_stats(self):
-        from ai_courtroom.training.rollout_buffer import MultiAgentRolloutBuffer
+        from courtroom.training.rollout_buffer import MultiAgentRolloutBuffer
         multi = MultiAgentRolloutBuffer(capacity_per_agent=50)
         stats = multi.stats()
         assert set(stats.keys()) == {"prosecutor", "defense", "judge"}
@@ -423,8 +423,8 @@ class TestRolloutBufferEnhanced:
 
 class TestLeagueManager:
     def test_empty_pool_should_use_historical_is_false(self, tmp_path):
-        from ai_courtroom.config import Config
-        from ai_courtroom.training.league import LeagueManager
+        from courtroom.config import Config
+        from courtroom.training.league import LeagueManager
         cfg = Config()
         cfg.train.league_mix_ratio = 1.0   # Force 100% league — but pool is empty
         league = LeagueManager(cfg, league_dir=tmp_path / "league")
@@ -433,8 +433,8 @@ class TestLeagueManager:
             assert league.should_use_historical() is False
 
     def test_add_checkpoint_populates_pool(self, tmp_path):
-        from ai_courtroom.config import Config
-        from ai_courtroom.training.league import LeagueManager
+        from courtroom.config import Config
+        from courtroom.training.league import LeagueManager
         cfg = Config()
         cfg.train.league_pool_size = 3
         league = LeagueManager(cfg, league_dir=tmp_path / "league")
@@ -451,8 +451,8 @@ class TestLeagueManager:
         assert all(v == 3 for v in sizes.values())
 
     def test_pool_evicts_oldest_when_full(self, tmp_path):
-        from ai_courtroom.config import Config
-        from ai_courtroom.training.league import LeagueManager
+        from courtroom.config import Config
+        from courtroom.training.league import LeagueManager
         cfg = Config()
         cfg.train.league_pool_size = 2   # Only keep 2
         league = LeagueManager(cfg, league_dir=tmp_path / "league")
@@ -468,8 +468,8 @@ class TestLeagueManager:
         assert all(v == 2 for v in sizes.values())
 
     def test_sample_opponent_returns_path(self, tmp_path):
-        from ai_courtroom.config import Config
-        from ai_courtroom.training.league import LeagueManager
+        from courtroom.config import Config
+        from courtroom.training.league import LeagueManager
         cfg = Config()
         cfg.train.league_pool_size = 3
         league = LeagueManager(cfg, league_dir=tmp_path / "league")
@@ -485,8 +485,8 @@ class TestLeagueManager:
         assert result.exists()
 
     def test_registry_persists_across_instances(self, tmp_path):
-        from ai_courtroom.config import Config
-        from ai_courtroom.training.league import LeagueManager
+        from courtroom.config import Config
+        from courtroom.training.league import LeagueManager
         cfg = Config()
         cfg.train.league_pool_size = 5
         league_dir = tmp_path / "league"
