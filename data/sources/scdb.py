@@ -34,7 +34,7 @@ logger = logging.getLogger(__name__)
 
 # SCDB case-centered CSV download (one row per case, not per justice)
 SCDB_CASE_URL = (
-    "http://scdb.wustl.edu/data/SCDB_2023_01_caseCentered_Citation.csv.zip"
+    "https://scdb.la.psu.edu/?jet_download=ed98e2f718f46e42eddeb8d7724c77f61c84fc89"
 )
 
 # ── SCDB issue area codes → Domain mapping ──────────────────────────────────

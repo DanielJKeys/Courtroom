@@ -48,12 +48,12 @@ dev = [
     "pytest-cov>=5.0.0",
     "ruff>=0.4.0",
     "mypy>=1.10.0",
-    "streamlit>=1.28.0",
-    "plotly>=5.17.0",
+    "fastapi>=0.111.0",
+    "uvicorn[standard]>=0.29.0",
 ]
 ui = [
-    "streamlit>=1.28.0",
-    "plotly>=5.17.0",
+    "fastapi>=0.111.0",
+    "uvicorn[standard]>=0.29.0",
 ]
 all = [
     "courtroom[train,log,dev,ui]",
@@ -62,7 +62,6 @@ all = [
 [project.scripts]
 courtroom-download = "courtroom.scripts.download_data:main"
 courtroom-train    = "courtroom.scripts.train:main"
-courtroom-ui       = "courtroom.ui.app:main"
 
 [tool.setuptools]
 package-dir = { "courtroom" = "." }
